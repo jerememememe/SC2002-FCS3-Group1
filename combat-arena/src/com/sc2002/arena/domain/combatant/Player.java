@@ -2,6 +2,7 @@ package com.sc2002.arena.domain.combatant;
 
 import com.sc2002.arena.control.BattleContext;
 import com.sc2002.arena.domain.item.Item;
+import com.sc2002.arena.domain.target.TargetType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -34,6 +35,8 @@ public abstract class Player extends Combatant {
     }
 
     public abstract String getSpecialSkillName();
+
+    public abstract TargetType getSpecialSkillTargetType();
 
     protected abstract void performSpecialSkill(List<Combatant> targets, BattleContext context);
 

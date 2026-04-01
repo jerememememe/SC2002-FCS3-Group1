@@ -2,7 +2,9 @@ package com.sc2002.arena.control;
 
 import com.sc2002.arena.boundary.GameCLI;
 import com.sc2002.arena.domain.action.Action;
+import com.sc2002.arena.domain.action.BasicAttackAction;
 import com.sc2002.arena.domain.action.DefendAction;
+import com.sc2002.arena.domain.action.SpecialSkillAction;
 import com.sc2002.arena.domain.action.UseItemAction;
 import com.sc2002.arena.domain.combatant.Combatant;
 import com.sc2002.arena.domain.combatant.Enemy;
@@ -10,6 +12,7 @@ import com.sc2002.arena.domain.combatant.Player;
 import com.sc2002.arena.domain.item.Item;
 import com.sc2002.arena.domain.level.Difficulty;
 import com.sc2002.arena.domain.level.LevelDefinition;
+import com.sc2002.arena.domain.target.TargetType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -17,6 +20,11 @@ import java.util.List;
 public final class BattleEngine {
     private final GameCLI cli;
     private final TurnOrderStrategy turnOrderStrategy;
+
+    private final Action basicAttack = new BasicAttackAction();
+    private final Action defend = new DefendAction();
+    private final Action useItem = new UseItemAction();
+    private final Action specialSkill = new SpecialSkillAction();
 
     private Player player;
     private LevelDefinition levelDefinition;
@@ -32,15 +40,12 @@ public final class BattleEngine {
         boolean continueRunning = true;
 
         while (continueRunning) {
-            player = cli.choosePlayer();
-            player.setInventory(cli.chooseItems());
-            Difficulty difficulty = cli.chooseDifficulty();
-            levelDefinition = LevelDefinition.forDifficulty(difficulty);
-            cli.showSetupSummary(player, difficulty, player.getInventory());
+            setupGame();
 
             boolean nextBattle = true;
             while (nextBattle) {
                 startBattle();
+
                 int option = cli.askPostBattleOption();
                 if (option == 1) {
                     nextBattle = true;
@@ -62,23 +67,31 @@ public final class BattleEngine {
         return player;
     }
 
+    private void setupGame() {
+        player = cli.choosePlayer();
+        player.setInventory(cli.chooseItems());
+
+        Difficulty difficulty = cli.chooseDifficulty();
+        levelDefinition = LevelDefinition.forDifficulty(difficulty);
+
+        cli.showSetupSummary(player, difficulty, player.getInventory());
+    }
+
     private void startBattle() {
         player.resetForBattle();
         enemies = new ArrayList<>(levelDefinition.createInitialEnemies());
         roundNumber = 1;
+
         BattleContext context = new BattleContext(this, cli);
 
         while (!isBattleOver()) {
             cli.showBattleState(player, enemies, roundNumber);
-            List<Combatant> turnOrder = buildTurnOrder();
 
+            List<Combatant> turnOrder = buildTurnOrder();
             for (Combatant combatant : turnOrder) {
-                if (isBattleOver()) {
-                    break;
-                }
-                if (!combatant.isAlive()) {
-                    continue;
-                }
+                if (isBattleOver()) break;
+                if (!combatant.isAlive()) continue;
+
                 executeTurn(combatant, context);
                 spawnBackupIfNeeded(context);
             }
@@ -87,11 +100,7 @@ public final class BattleEngine {
             roundNumber++;
         }
 
-        if (player.isAlive()) {
-            cli.showVictory(player, roundNumber - 1);
-        } else {
-            cli.showDefeat((int) getLivingEnemies().size(), roundNumber - 1);
-        }
+        showBattleResult();
     }
 
     private List<Combatant> buildTurnOrder() {
@@ -106,6 +115,7 @@ public final class BattleEngine {
     private void executeTurn(Combatant combatant, BattleContext context) {
         context.separator();
         context.log(combatant.getName() + "'s turn");
+
         combatant.processStartOfTurn(context);
 
         if (!combatant.isAlive()) {
@@ -129,16 +139,20 @@ public final class BattleEngine {
     }
 
     private void executePlayerTurn(Player actingPlayer, BattleContext context) {
-        Action action = cli.choosePlayerAction(actingPlayer);
+        List<Action> availableActions = getAvailableActions(actingPlayer);
+        Action action = cli.choosePlayerAction(actingPlayer, availableActions);
+
         Item selectedItem = null;
         if (action instanceof UseItemAction) {
-            selectedItem = cli.chooseItem(actingPlayer);
+            selectedItem = cli.chooseItem(actingPlayer.getAvailableItems());
             if (selectedItem == null) {
-                action = new DefendAction();
+                action = defend;
             }
         }
 
-        List<Combatant> targets = cli.chooseTargets(actingPlayer, action, this, selectedItem);
+        TargetType targetType = action.getTargetType(actingPlayer, selectedItem);
+        List<Combatant> targets = cli.chooseTargets(targetType, actingPlayer, getLivingEnemies());
+
         action.execute(actingPlayer, targets, context, selectedItem);
     }
 
@@ -146,6 +160,16 @@ public final class BattleEngine {
         Action action = enemy.decideAction();
         action.execute(enemy, List.of(player), context, null);
     }
+
+    private List<Action> getAvailableActions(Player player) {
+        List<Action> actions = new ArrayList<>();
+        actions.add(basicAttack);
+        actions.add(defend);
+        actions.add(useItem);
+        actions.add(specialSkill); // always show it
+        return actions;
+}
+
 
     private void endRound(BattleContext context) {
         player.processEndOfRound(context);
@@ -158,10 +182,12 @@ public final class BattleEngine {
         if (levelDefinition.shouldSpawnBackup(getLivingEnemies())) {
             List<Combatant> backup = levelDefinition.createBackupEnemies();
             enemies.addAll(backup);
+
             context.log("Backup Spawn triggered!");
             for (Combatant combatant : backup) {
                 context.log("- " + combatant.getName() + " enters the arena.");
             }
+
             levelDefinition.markBackupSpawned();
         }
     }
@@ -169,4 +195,13 @@ public final class BattleEngine {
     private boolean isBattleOver() {
         return !player.isAlive() || getLivingEnemies().isEmpty();
     }
+
+    private void showBattleResult() {
+        if (player.isAlive()) {
+            cli.showVictory(player, roundNumber - 1);
+        } else {
+            cli.showDefeat((int) getLivingEnemies().size(), roundNumber - 1);
+        }
+    }
 }
+
