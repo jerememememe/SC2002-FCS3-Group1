@@ -10,8 +10,9 @@ public final class SpeedBasedTurnOrderStrategy implements TurnOrderStrategy {
     @Override
     public List<Combatant> determineOrder(List<Combatant> combatants) {
         List<Combatant> ordered = new ArrayList<>(combatants);
-        ordered.sort(Comparator.comparingInt(Combatant::getSpeed).reversed()
-            .thenComparing(Combatant::getName));
+        ordered.sort(Comparator.comparingInt(Combatant::getSpeed)
+                .reversed()
+                .thenComparing(Combatant::getName));
         return ordered;
     }
 }
