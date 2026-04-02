@@ -109,16 +109,20 @@ public final class GameCLI {
 
     public Item chooseItem(List<Item> availableItems) {
         if (availableItems.isEmpty()) {
-            println("No usable items remain.");
             return null;
         }
-
+    
         println("Choose an item:");
         for (int i = 0; i < availableItems.size(); i++) {
             println((i + 1) + ". " + availableItems.get(i).describe());
         }
-
-        int choice = readIntInRange("Enter choice: ", 1, availableItems.size());
+        println((availableItems.size() + 1) + ". Cancel"); // 
+    
+        int choice = readIntInRange("Enter choice: ", 1, availableItems.size() + 1);
+        if (choice == availableItems.size() + 1) {
+            return null;
+        }
+    
         return availableItems.get(choice - 1);
     }
 
