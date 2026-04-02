@@ -176,10 +176,12 @@ public final class BattleEngine {
         List<Action> actions = new ArrayList<>();
         actions.add(basicAttack);
         actions.add(defend);
-        actions.add(useItem);
-        actions.add(specialSkill); // always show it
+        if (!player.getAvailableItems().isEmpty()) { // only add if player has items
+            actions.add(useItem);
+        }
+        actions.add(specialSkill);
         return actions;
-}
+    }
 
 
     private void endRound(BattleContext context) {
