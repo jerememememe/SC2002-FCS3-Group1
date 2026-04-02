@@ -140,15 +140,26 @@ public final class BattleEngine {
 
     private void executePlayerTurn(Player actingPlayer, BattleContext context) {
         List<Action> availableActions = getAvailableActions(actingPlayer);
-        Action action = cli.choosePlayerAction(actingPlayer, availableActions);
-
-        Item selectedItem = null;
-        if (action instanceof UseItemAction) {
-            selectedItem = cli.chooseItem(actingPlayer.getAvailableItems());
-            if (selectedItem == null) {
-                action = defend;
+    
+        while (true) { // loop until a valid action is selected
+            Action action = cli.choosePlayerAction(actingPlayer, availableActions);
+    
+            Item selectedItem = null;
+            if (action instanceof UseItemAction) {
+                selectedItem = cli.chooseItem(actingPlayer.getAvailableItems());
+                if (selectedItem == null) {
+                    // user canceled, go back to action menu
+                    continue;
+                }
             }
-        }
+
+        TargetType targetType = action.getTargetType(actingPlayer, selectedItem);
+        List<Combatant> targets = cli.chooseTargets(targetType, actingPlayer, getLivingEnemies());
+
+        action.execute(actingPlayer, targets, context, selectedItem);
+        break; // action successfully executed, exit the loop
+    }
+}
 
         TargetType targetType = action.getTargetType(actingPlayer, selectedItem);
         List<Combatant> targets = cli.chooseTargets(targetType, actingPlayer, getLivingEnemies());
