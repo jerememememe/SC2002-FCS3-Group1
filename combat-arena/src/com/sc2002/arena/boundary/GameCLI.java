@@ -32,19 +32,34 @@ public final class GameCLI {
         };
     }
 
-    public List<Item> chooseItems() {
+    public List<Item> chooseItems(Player player) {
         println("");
         println("Choose 2 single-use items. Duplicates are allowed.");
-
         List<Item> items = new ArrayList<>();
-        for (int i = 1; i <= 2; i++) {
-            println("Item " + i + ":");
+
+        int i = 0;
+        while (i < 2) {
+            println("Item " + (i + 1) + ":");
             println("1. Potion - Heal 100 HP");
             println("2. Power Stone - Trigger special skill without changing cooldown");
             println("3. Smoke Bomb - Enemy attacks deal 0 damage this round and next round");
+            println("0. Back");
 
-            int choice = readIntInRange("Enter choice: ", 1, 3);
+            int choice = readIntInRange("Enter choice: ", 0, 3);
+
+            if (choice == 0) { // Back pressed
+                if (i == 0) {
+                    // Going back from first item 
+                    return null;
+                } else {
+                    // Going back from second item 
+                    items.remove(i - 1);
+                    i--;
+                    continue;
+                }
+            }
             items.add(createItem(choice));
+            i++; // move to next item
         }
         return items;
     }
@@ -55,12 +70,14 @@ public final class GameCLI {
         println("1. Easy   - Initial Spawn: 3 Goblins");
         println("2. Medium - Initial Spawn: 1 Goblin, 1 Wolf | Backup Spawn: 2 Wolves");
         println("3. Hard   - Initial Spawn: 2 Goblins | Backup Spawn: 1 Goblin, 2 Wolves");
+        println("0. Back to item selection");
 
-        int choice = readIntInRange("Enter choice: ", 1, 3);
+        int choice = readIntInRange("Enter choice: ", 0, 3);
         return switch (choice) {
             case 1 -> Difficulty.EASY;
             case 2 -> Difficulty.MEDIUM;
-            default -> Difficulty.HARD;
+            case 3 -> Difficulty.HARD;
+            default -> null; // Back pressed → return null
         };
     }
 
