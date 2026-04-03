@@ -13,7 +13,9 @@ public abstract class Combatant {
     private final int baseAttack;
     private final int baseDefense;
     private final int speed;
-    private final List<StatusEffect> statusEffects = new ArrayList<>();
+
+    private final List<StatusEffect> buffs = new ArrayList<>();
+    private final List<StatusEffect> debuffs = new ArrayList<>();
 
     private int hp;
     private boolean specialCooldownJustActivated;
@@ -29,103 +31,138 @@ public abstract class Combatant {
         this.hp = maxHp;
     }
 
-    public String getName() {
-        return name;
+    // ================= BASIC =================
+    public String getName() { return name; }
+    public int getHp() { return hp; }
+    public int getMaxHp() { return maxHp; }
+    public int getBaseAttack() { return baseAttack; }
+    public int getBaseDefense() { return baseDefense; }
+    public int getSpeed() { return speed; }
+
+    public boolean isAlive() { return hp > 0; }
+
+    public int getSpecialSkillCooldown() { return specialSkillCooldown; }
+    public boolean canUseSpecialSkill() { return specialSkillCooldown == 0; }
+
+    // ================= EFFECT HELPERS =================
+    private List<StatusEffect> allEffects() {
+        List<StatusEffect> all = new ArrayList<>();
+        all.addAll(buffs);
+        all.addAll(debuffs);
+        return all;
     }
 
-    public int getHp() {
-        return hp;
+    private String effectListToString(List<StatusEffect> list) {
+        if (list.isEmpty()) return "None";
+
+        List<String> result = new ArrayList<>();
+        List<String> processed = new ArrayList<>();
+
+        for (StatusEffect effect : list) {
+            String name = effect.getName();
+            if (processed.contains(name)) continue;
+
+            long count = list.stream()
+                    .filter(e -> e.getName().equals(name))
+                    .count();
+
+            if (count > 1) {
+                result.add(name + " x" + count);
+            } else {
+                result.add(name);
+            }
+
+            processed.add(name);
+        }
+
+        return String.join(", ", result);
     }
 
-    public int getMaxHp() {
-        return maxHp;
-    }
-
-    public int getBaseAttack() {
-        return baseAttack;
-    }
-
-    public int getBaseDefense() {
-        return baseDefense;
-    }
-
-    public int getSpeed() {
-        return speed;
-    }
-
+    // ================= STATS =================
     public int getAttack() {
         int bonus = 0;
-        for (StatusEffect effect : statusEffects) {
-            bonus += effect.getAttackBonus();
-        }
+        for (StatusEffect e : allEffects()) bonus += e.getAttackBonus();
         return baseAttack + bonus;
     }
 
     public int getDefense() {
         int bonus = 0;
-        for (StatusEffect effect : statusEffects) {
-            bonus += effect.getDefenseBonus();
-        }
+        for (StatusEffect e : allEffects()) bonus += e.getDefenseBonus();
         return baseDefense + bonus;
     }
 
-    public boolean isAlive() {
-        return hp > 0;
-    }
-
     public boolean canAct() {
-        for (StatusEffect effect : statusEffects) {
-            if (effect.preventsAction()) {
-                return false;
-            }
+        for (StatusEffect e : allEffects()) {
+            if (e.preventsAction()) return false;
         }
         return true;
     }
 
-    public int getSpecialSkillCooldown() {
-        return specialSkillCooldown;
-    }
-
-    public boolean canUseSpecialSkill() {
-        return specialSkillCooldown == 0;
-    }
-
+    // ================= EFFECT LOGIC =================
     public void addStatusEffect(StatusEffect effect, BattleContext context) {
-        statusEffects.add(effect);
+        List<StatusEffect> targetList = effect.isBuff() ? buffs : debuffs;
+        targetList.add(effect);
+        // Apply effect logic 
         effect.onApply(this, context);
     }
 
-    public void receiveDamage(Combatant attacker, int rawDamage, BattleContext context) {
-        int adjustedDamage = rawDamage;
-        for (StatusEffect effect : statusEffects) {
-            adjustedDamage = effect.modifyIncomingDamage(this, attacker, adjustedDamage);
+    private void removeExpiredEffects(BattleContext context) {
+        removeExpiredList(buffs, context);
+        removeExpiredList(debuffs, context);
+    }
+
+    private void removeExpiredList(List<StatusEffect> list, BattleContext context) {
+        Iterator<StatusEffect> it = list.iterator();
+        while (it.hasNext()) {
+            StatusEffect effect = it.next();
+            if (effect.isExpired()) {
+                effect.onExpire(this, context);
+                it.remove();
+            }
         }
-        adjustedDamage = Math.max(0, adjustedDamage);
-        hp = Math.max(0, hp - adjustedDamage);
-        context.log(attacker.getName() + " deals " + adjustedDamage + " damage to " + name
-            + ". " + name + " HP: " + hp + "/" + maxHp);
+    }
+
+    // ================= DAMAGE =================
+    public void receiveDamage(Combatant attacker, int rawDamage, BattleContext context) {
+        int dmg = rawDamage;
+        for (StatusEffect e : allEffects()) {
+            dmg = e.modifyIncomingDamage(this, attacker, dmg);
+        }
+
+        dmg = Math.max(0, dmg);
+        hp = Math.max(0, hp - dmg);
+
+        context.log(attacker.getName() + " deals " + dmg + " damage to " + name
+                + ". " + name + " HP: " + hp + "/" + maxHp);
+
         if (!isAlive()) {
             context.log(name + " is defeated.");
         }
     }
 
     public void heal(int amount, BattleContext context) {
-        int previousHp = hp;
+        int prev = hp;
         hp = Math.min(maxHp, hp + amount);
-        context.log(name + " heals for " + (hp - previousHp) + " HP. HP: " + hp + "/" + maxHp);
+        context.log(name + " heals for " + (hp - prev) + " HP. HP: " + hp + "/" + maxHp);
     }
 
+    // ================= TURN FLOW =================
     public void processStartOfTurn(BattleContext context) {
         removeExpiredEffects(context);
-        if (!statusEffects.isEmpty()) {
-            context.log("Active effects on " + name + ": " + activeEffectSummary());
+
+        if (!allEffects().isEmpty()) {
+            context.log("Effects on " + name + " → Buffs: "
+                    + effectListToString(buffs)
+                    + " | Debuffs: "
+                    + effectListToString(debuffs));
         }
     }
 
     public void finishTurn() {
-        for (StatusEffect effect : statusEffects) {
-            effect.onTurnProcessed(this);
+        for (StatusEffect e : allEffects()) {
+            e.onTurnProcessed(this);
         }
+
         if (specialCooldownJustActivated) {
             specialCooldownJustActivated = false;
         } else if (skipSpecialCooldownTickOnce) {
@@ -136,12 +173,13 @@ public abstract class Combatant {
     }
 
     public void processEndOfRound(BattleContext context) {
-        for (StatusEffect effect : statusEffects) {
-            effect.onRoundEnded(this);
+        for (StatusEffect e : allEffects()) {
+            e.onRoundEnded(this);
         }
         removeExpiredEffects(context);
     }
 
+    // ================= SPECIAL =================
     public void activateSpecialSkillCooldown() {
         specialSkillCooldown = 3;
         specialCooldownJustActivated = true;
@@ -151,38 +189,22 @@ public abstract class Combatant {
         skipSpecialCooldownTickOnce = true;
     }
 
+    // ================= SUMMARY =================
     public String summary() {
-        return name + " | HP " + hp + "/" + maxHp + " | ATK " + getAttack() + " | DEF " + getDefense()
-            + " | SPD " + speed + " | Effects: " + activeEffectSummary();
+        return name + " | HP " + hp + "/" + maxHp
+                + " | ATK " + getAttack()
+                + " | DEF " + getDefense()
+                + " | SPD " + speed
+                + " | Buffs: " + effectListToString(buffs)
+                + " | Debuffs: " + effectListToString(debuffs);
     }
 
     public void resetState() {
         hp = maxHp;
-        statusEffects.clear();
+        buffs.clear();
+        debuffs.clear();
         specialSkillCooldown = 0;
         specialCooldownJustActivated = false;
         skipSpecialCooldownTickOnce = false;
-    }
-
-    private void removeExpiredEffects(BattleContext context) {
-        Iterator<StatusEffect> iterator = statusEffects.iterator();
-        while (iterator.hasNext()) {
-            StatusEffect effect = iterator.next();
-            if (effect.isExpired()) {
-                effect.onExpire(this, context);
-                iterator.remove();
-            }
-        }
-    }
-
-    private String activeEffectSummary() {
-        if (statusEffects.isEmpty()) {
-            return "None";
-        }
-        List<String> names = new ArrayList<>();
-        for (StatusEffect effect : statusEffects) {
-            names.add(effect.getName());
-        }
-        return String.join(", ", names);
     }
 }
