@@ -68,13 +68,23 @@ public final class BattleEngine {
     }
 
     private void setupGame() {
-        player = cli.choosePlayer();
-        player.setInventory(cli.chooseItems());
+        while (true) {
+            player = cli.choosePlayer();
+            while (true) {
+                List<Item> items = cli.chooseItems(player);
+                if (items == null) break; // user pressed Back in item selection → go back to player
 
-        Difficulty difficulty = cli.chooseDifficulty();
-        levelDefinition = LevelDefinition.forDifficulty(difficulty);
+                player.setInventory(items);
 
-        cli.showSetupSummary(player, difficulty, player.getInventory());
+                Difficulty difficulty = cli.chooseDifficulty();
+                if (difficulty == null) continue; // user pressed Back → go back to item selection
+
+                levelDefinition = LevelDefinition.forDifficulty(difficulty);
+
+                cli.showSetupSummary(player, difficulty, player.getInventory());
+                return; // setup complete
+            }
+        }
     }
 
     private void startBattle() {
