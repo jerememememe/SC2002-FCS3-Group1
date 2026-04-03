@@ -163,19 +163,14 @@ public final class BattleEngine {
                 }
             }
 
-        TargetType targetType = action.getTargetType(actingPlayer, selectedItem);
-        List<Combatant> targets = cli.chooseTargets(targetType, actingPlayer, getLivingEnemies());
-
-        action.execute(actingPlayer, targets, context, selectedItem);
-        break; // action successfully executed, exit the loop
+            TargetType targetType = action.getTargetType(actingPlayer, selectedItem);
+            List<Combatant> targets = cli.chooseTargets(targetType, actingPlayer, getLivingEnemies());
+    
+            action.execute(actingPlayer, targets, context, selectedItem);
+            break; // action successfully executed, exit the loop
     }
 }
 
-        TargetType targetType = action.getTargetType(actingPlayer, selectedItem);
-        List<Combatant> targets = cli.chooseTargets(targetType, actingPlayer, getLivingEnemies());
-
-        action.execute(actingPlayer, targets, context, selectedItem);
-    }
 
     private void executeEnemyTurn(Enemy enemy, BattleContext context) {
         Action action = enemy.decideAction();
