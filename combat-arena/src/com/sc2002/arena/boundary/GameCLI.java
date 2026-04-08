@@ -1,6 +1,6 @@
 package com.sc2002.arena.boundary;
 
-import com.sc2002.arena.domain.action.Action;
+import com.sc2002.arena.domain.action.*;
 import com.sc2002.arena.domain.combatant.Combatant;
 import com.sc2002.arena.domain.combatant.Player;
 import com.sc2002.arena.domain.combatant.Warrior;
@@ -100,7 +100,7 @@ public final class GameCLI {
     for (int i = 0; i < availableActions.size(); i++) {
         Action action = availableActions.get(i);
 
-        if (action instanceof com.sc2002.arena.domain.action.SpecialSkillAction
+        if (action instanceof SpecialSkillAction
                 && !player.canUseSpecialSkill()) {
             println((i + 1) + ". Special Skill (" + player.getSpecialSkillName()
                     + ") [Cooldown: " + player.getSpecialSkillCooldown() + "]");
@@ -113,7 +113,7 @@ public final class GameCLI {
         int choice = readIntInRange("Enter choice: ", 1, availableActions.size());
         Action selected = availableActions.get(choice - 1);
 
-        if (selected instanceof com.sc2002.arena.domain.action.SpecialSkillAction
+        if (selected instanceof SpecialSkillAction
                 && !player.canUseSpecialSkill()) {
             println("Special skill is still on cooldown.");
             continue;
@@ -172,7 +172,13 @@ public final class GameCLI {
         println("3. Exit");
         return readIntInRange("Enter choice: ", 1, 3);
     }
-
+    public int askSystemMenuChoice() {
+        println("\n--- Game Options ---");
+        println("1. Restart Battle");
+        println("2. Exit to Main Menu");
+        println("3. Back to Battle");
+        return readIntInRange("Select option: ", 1, 3);
+    }
     public void showBattleState(Player player, List<Combatant> enemies, int roundNumber) {
         println("");
         println("=== Round " + roundNumber + " ===");
