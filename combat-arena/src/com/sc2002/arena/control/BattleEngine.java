@@ -71,27 +71,37 @@ public final class BattleEngine {
     }
 
     private void startBattle() {
-        player.resetForBattle();
-        enemies = new ArrayList<>(levelDefinition.createInitialEnemies());
-        roundNumber = 1;
-        BattleContext context = new BattleContext(this, cli);
+        try {
+            player.resetForBattle();
+            enemies = new ArrayList<>(levelDefinition.createInitialEnemies());
+            roundNumber = 1;
+            BattleContext context = new BattleContext(this, cli);
 
-        while (!isBattleOver()) {
-            cli.showBattleState(player, enemies, roundNumber);
-            List<Combatant> turnOrder = buildTurnOrder();
-            
-            for (Combatant combatant : turnOrder) {
-                if (isBattleOver()) break;
-                if (!combatant.isAlive()) continue;
+            while (!isBattleOver()) {
+                cli.showBattleState(player, enemies, roundNumber);
+                List<Combatant> turnOrder = buildTurnOrder();
+                
+                for (Combatant combatant : turnOrder) {
+                    if (isBattleOver()) break;
+                    if (!combatant.isAlive()) continue;
 
-                executeTurn(combatant, context);
-                spawnBackupIfNeeded(context);
+                    executeTurn(combatant, context);
+                    spawnBackupIfNeeded(context);
+                }
+
+                endRound(context);
+                roundNumber++;
             }
-
-            endRound(context);
-            roundNumber++;
+            showBattleResult();
+        } catch (BattleSignalException signal) {
+            if (signal.shouldRestart()) {
+                cli.println("\n--- Restarting Battle! ---\n");
+                startBattle(); // Recursive call to reset everything
+            } else {
+                cli.println("\nReturning to main menu...\n");
+                // Returns to the run() loop automatically
+            }
         }
-        showBattleResult();
     }
 
     private List<Combatant> buildTurnOrder() {
@@ -124,10 +134,19 @@ public final class BattleEngine {
 
     private void executePlayerTurn(Player actingPlayer, BattleContext context) {
         List<Action> availableActions = getAvailableActions(actingPlayer);
+        availableActions.add(new SystemOptionAction()); // Add the single option
+
         while (true) {
             Action action = cli.choosePlayerAction(actingPlayer, availableActions);
-            Item selectedItem = null;
 
+            if (action instanceof SystemOptionAction) {
+                int choice = cli.askSystemMenuChoice(); 
+                
+                if (choice == 1) throw new BattleSignalException(true);  // Restart
+                if (choice == 2) throw new BattleSignalException(false); // Exit
+                if (choice == 3) continue; 
+            }
+            Item selectedItem = null;
             if (action instanceof UseItemAction) {
                 selectedItem = cli.chooseItem(actingPlayer.getAvailableItems());
                 if (selectedItem == null) continue; 
@@ -209,3 +228,4 @@ public final class BattleEngine {
         return enemies.stream().filter(Combatant::isAlive).toList();
     }
 }
+
