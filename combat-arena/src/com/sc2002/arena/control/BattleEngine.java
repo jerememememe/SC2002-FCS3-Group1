@@ -16,6 +16,7 @@ import java.util.List;
 public final class BattleEngine {
     private final GameCLI cli;
     private final TurnOrderStrategy turnOrderStrategy;
+    
 
     private final Action basicAttack = new BasicAttackAction();
     private final Action defend = new DefendAction();
@@ -25,6 +26,7 @@ public final class BattleEngine {
     private Player player;
     private LevelDefinition levelDefinition;
     private List<Combatant> enemies = new ArrayList<>();
+    private List<Item> masterInventory = new ArrayList<>();
     private int roundNumber;
 
     public BattleEngine(GameCLI cli, TurnOrderStrategy turnOrderStrategy) {
@@ -58,7 +60,7 @@ public final class BattleEngine {
             while (true) {
                 List<Item> items = cli.chooseItems(player);
                 if (items == null) break; 
-
+                this.masterInventory = new ArrayList<>(items);
                 player.setInventory(items);
                 Difficulty difficulty = cli.chooseDifficulty();
                 if (difficulty == null) continue; 
@@ -72,6 +74,7 @@ public final class BattleEngine {
 
     private void startBattle() {
         try {
+        	player.setInventory(new ArrayList<>(masterInventory));
             player.resetForBattle();
             enemies = new ArrayList<>(levelDefinition.createInitialEnemies());
             roundNumber = 1;
