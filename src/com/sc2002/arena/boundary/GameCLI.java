@@ -1,6 +1,6 @@
 package com.sc2002.arena.boundary;
 
-import com.sc2002.arena.domain.action.Action;
+import com.sc2002.arena.domain.action.*;
 import com.sc2002.arena.domain.combatant.Combatant;
 import com.sc2002.arena.domain.combatant.Player;
 import com.sc2002.arena.domain.combatant.Warrior;
@@ -32,19 +32,34 @@ public final class GameCLI {
         };
     }
 
-    public List<Item> chooseItems() {
+    public List<Item> chooseItems(Player player) {
         println("");
         println("Choose 2 single-use items. Duplicates are allowed.");
-
         List<Item> items = new ArrayList<>();
-        for (int i = 1; i <= 2; i++) {
-            println("Item " + i + ":");
+
+        int i = 0;
+        while (i < 2) {
+            println("Item " + (i + 1) + ":");
             println("1. Potion - Heal 100 HP");
             println("2. Power Stone - Trigger special skill without changing cooldown");
             println("3. Smoke Bomb - Enemy attacks deal 0 damage this round and next round");
+            println("0. Back");
 
-            int choice = readIntInRange("Enter choice: ", 1, 3);
+            int choice = readIntInRange("Enter choice: ", 0, 3);
+
+            if (choice == 0) { // Back pressed
+                if (i == 0) {
+                    // Going back from first item 
+                    return null;
+                } else {
+                    // Going back from second item 
+                    items.remove(i - 1);
+                    i--;
+                    continue;
+                }
+            }
             items.add(createItem(choice));
+            i++; // move to next item
         }
         return items;
     }
@@ -55,12 +70,14 @@ public final class GameCLI {
         println("1. Easy   - Initial Spawn: 3 Goblins");
         println("2. Medium - Initial Spawn: 1 Goblin, 1 Wolf | Backup Spawn: 2 Wolves");
         println("3. Hard   - Initial Spawn: 2 Goblins | Backup Spawn: 1 Goblin, 2 Wolves");
+        println("0. Back to item selection");
 
-        int choice = readIntInRange("Enter choice: ", 1, 3);
+        int choice = readIntInRange("Enter choice: ", 0, 3);
         return switch (choice) {
             case 1 -> Difficulty.EASY;
             case 2 -> Difficulty.MEDIUM;
-            default -> Difficulty.HARD;
+            case 3 -> Difficulty.HARD;
+            default -> null; // Back pressed → return null
         };
     }
 
@@ -83,7 +100,7 @@ public final class GameCLI {
     for (int i = 0; i < availableActions.size(); i++) {
         Action action = availableActions.get(i);
 
-        if (action instanceof com.sc2002.arena.domain.action.SpecialSkillAction
+        if (action instanceof SpecialSkillAction
                 && !player.canUseSpecialSkill()) {
             println((i + 1) + ". Special Skill (" + player.getSpecialSkillName()
                     + ") [Cooldown: " + player.getSpecialSkillCooldown() + "]");
@@ -96,7 +113,7 @@ public final class GameCLI {
         int choice = readIntInRange("Enter choice: ", 1, availableActions.size());
         Action selected = availableActions.get(choice - 1);
 
-        if (selected instanceof com.sc2002.arena.domain.action.SpecialSkillAction
+        if (selected instanceof SpecialSkillAction
                 && !player.canUseSpecialSkill()) {
             println("Special skill is still on cooldown.");
             continue;
@@ -109,16 +126,20 @@ public final class GameCLI {
 
     public Item chooseItem(List<Item> availableItems) {
         if (availableItems.isEmpty()) {
-            println("No usable items remain.");
             return null;
         }
-
+    
         println("Choose an item:");
         for (int i = 0; i < availableItems.size(); i++) {
             println((i + 1) + ". " + availableItems.get(i).describe());
         }
-
-        int choice = readIntInRange("Enter choice: ", 1, availableItems.size());
+        println((availableItems.size() + 1) + ". Cancel"); // 
+    
+        int choice = readIntInRange("Enter choice: ", 1, availableItems.size() + 1);
+        if (choice == availableItems.size() + 1) {
+            return null;
+        }
+    
         return availableItems.get(choice - 1);
     }
 
@@ -151,7 +172,13 @@ public final class GameCLI {
         println("3. Exit");
         return readIntInRange("Enter choice: ", 1, 3);
     }
-
+    public int askSystemMenuChoice() {
+        println("\n--- Game Options ---");
+        println("1. Restart Battle");
+        println("2. Exit to Main Menu");
+        println("3. Back to Battle");
+        return readIntInRange("Select option: ", 1, 3);
+    }
     public void showBattleState(Player player, List<Combatant> enemies, int roundNumber) {
         println("");
         println("=== Round " + roundNumber + " ===");

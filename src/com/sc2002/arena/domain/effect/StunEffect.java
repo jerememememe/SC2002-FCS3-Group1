@@ -14,4 +14,8 @@ public final class StunEffect extends AbstractTurnBasedEffect {
     public boolean preventsAction() {
         return true;
     }
+    @Override
+    public boolean isBuff() {
+        return false;
+    }
 }

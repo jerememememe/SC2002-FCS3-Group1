@@ -35,4 +35,8 @@ public interface StatusEffect {
     }
 
     boolean isExpired();
+    
+    default boolean isBuff() {
+        return true;
+    }
 }

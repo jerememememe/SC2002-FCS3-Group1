@@ -13,7 +13,9 @@ public abstract class Player extends Combatant {
     protected Player(String name, int maxHp, int baseAttack, int baseDefense, int speed) {
         super(name, maxHp, baseAttack, baseDefense, speed);
     }
-
+    public void removeItem(Item item) {
+        this.inventory.remove(item); 
+    }
     public void setInventory(List<Item> items) {
         inventory.clear();
         inventory.addAll(items);
