@@ -8,6 +8,7 @@ A Java command-line turn-based combat game designed with Object-Oriented Design 
 
 - [GitHub Repository](https://github.com/jerememememe/SC2002-FCS3-Group1)
 - [Javadoc Documentation](https://jerememememe.github.io/SC2002-FCS3-Group1/index.html)
+- [Project Report](docs/Report/SC2002%20Project%20Report.pdf)
 
 ## Team Members
 
