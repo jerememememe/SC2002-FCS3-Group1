@@ -1,177 +1,151 @@
 # Turn-Based Combat Arena
 
-This project is a Java command-line implementation of the SC2002 group assignment: Turn-Based Combat Arena. The system is designed with object-oriented principles and SOLID in mind, with clear separation between boundary, control, and domain responsibilities.
+SC2002 Group Assignment (NTU AY2025/26 Semester 2)
 
-## Features
+A Java command-line turn-based combat game designed with Object-Oriented Design Principles (OODP) and SOLID principles in mind. The system follows the Boundary-Control-Domain (BCE) architectural pattern with clear separation of concerns across all layers.
 
-- Command-line interface for setup, gameplay, and replay flow
-- Two player classes: `Warrior` and `Wizard`
-- Two enemy classes: `Goblin` and `Wolf`
-- Four player actions:
-  - `BasicAttack`
-  - `Defend`
-  - `UseItem`
-  - `SpecialSkill`
-- Three item types:
-  - `Potion`
-  - `PowerStone`
-  - `SmokeBomb`
-- Persistent status effects:
-  - `StunEffect`
-  - `DefendEffect`
-  - `SmokeBombEffect`
-  - `ArcaneBlastBonusEffect`
-- Speed-based turn order using `TurnOrderStrategy`
-- Three difficulty levels:
-  - `Easy`
-  - `Medium`
-  - `Hard`
-- Backup spawning for higher difficulties
+## Links
 
-## Project Structure
+- [GitHub Repository](https://github.com/jerememememe/SC2002-FCS3-Group1)
+- [Javadoc Documentation](https://jerememememe.github.io/SC2002-FCS3-Group1/index.html)
 
-The project follows a layered design:
+## Team Members
 
-- `boundary`
-  - Handles user interaction through the command line
-  - Main class: `GameCLI`
-- `control`
-  - Coordinates battle flow, turn execution, and spawning logic
-  - Main classes: `BattleEngine`, `TurnOrderStrategy`, `SpeedBasedTurnOrderStrategy`
-- `domain`
-  - Contains combatants, actions, items, status effects, and level definitions
+We are Group 1 from lab group FCS3.
 
-Source root:
+| Name | Matriculation | GitHub Account |
+|------|---------------|--------|
+| Albin Sunil | U2521216A | im-amsk |
+| Chong Ren Quan Jeremy | U2521357C | jerememememe |
+| Edwin Tan Qi Lun | U2522702E | Z1ZzzZ1Z |
+| Goh Jun Wei | U2521848C | junwei242 |
 
-```text
-combat-arena/src/com/sc2002/arena
+## Game Overview
+
+A player selects a character class and fights waves of enemies across three difficulty levels. The game proceeds in rounds, with turn order determined by speed. The player wins by defeating all enemies, the player loses if HP reaches zero.
+
+### Player Classes
+
+| Class | HP | ATK | DEF | SPD | Special Skill |
+|-------|----|-----|-----|-----|---------------|
+| Warrior | 260 | 40 | 20 | 30 | Shield Bash — single-target damage + stun (2 turns) |
+| Wizard | 200 | 50 | 10 | 20 | Arcane Blast — AoE damage, +10 ATK per kill (permanent) |
+
+### Enemy Types
+
+| Type | HP | ATK | DEF | SPD |
+|------|----|-----|-----|-----|
+| Goblin | 55 | 35 | 15 | 25 |
+| Wolf | 40 | 45 | 5 | 35 |
+
+### Difficulty Levels
+
+| Difficulty | Initial Spawn | Backup Spawn |
+|------------|---------------|--------------|
+| Easy | 3 Goblins | — |
+| Medium | 1 Goblin, 1 Wolf | 2 Wolves |
+| Hard | 2 Goblins | 1 Goblin, 2 Wolves |
+
+### Items (2 chosen at game start, single-use)
+
+| Item | Effect |
+|------|--------|
+| Potion | Heal 100 HP (capped at max) |
+| Power Stone | Trigger special skill without affecting cooldown |
+| Smoke Bomb | Enemy attacks deal 0 damage this round and next |
+
+### Combat Mechanics
+
+- **Damage**: `max(0, attacker ATK − target DEF)`
+- **Turn Order**: Descending speed, alphabetical tie-breaking
+- **Special Skill Cooldown**: 3 turns (including the turn used)
+- **Backup Spawn**: Triggered after all initial enemies are defeated
+
+## Architecture
+
+The project follows the **Boundary-Control-Domain (BCE)** pattern:
+
+```
+com.sc2002.arena
+├── boundary/        GameCLI — all user I/O
+├── control/         BattleEngine, TurnOrderStrategy, LevelDefinition
+└── domain/
+    ├── action/      Action interface + BasicAttack, Defend, UseItem, SpecialSkill
+    ├── combatant/   Combatant → Player (Warrior, Wizard), Enemy (Goblin, Wolf)
+    ├── effect/      StatusEffect → DefendEffect, StunEffect, SmokeBombEffect, ArcaneBlastBonusEffect
+    ├── item/        Item → Potion, PowerStone, SmokeBomb
+    ├── level/       Difficulty, LevelDefinition
+    └── target/      TargetType enum
 ```
 
-## Main Classes
+## Design Highlights
 
-### Boundary
+### SOLID Principles
 
-- `GameCLI`
+| Principle | Application |
+|-----------|-------------|
+| **SRP** | `GameCLI` handles only I/O; `BattleEngine` manages only battle flow; domain classes hold only game data |
+| **OCP** | New `Action`, `Item`, or `StatusEffect` types can be added without modifying `BattleEngine` |
+| **LSP** | `Warrior`/`Wizard` and `Goblin`/`Wolf` are used interchangeably through `Combatant` abstraction |
+| **ISP** | `Action`, `Item`, `StatusEffect`, `TurnOrderStrategy` are focused interfaces with no unused methods |
+| **DIP** | `BattleEngine` depends on `TurnOrderStrategy` abstraction; concrete strategy injected via constructor |
 
-### Control
+### Design Patterns
 
-- `BattleEngine`
-- `BattleContext`
-- `TurnOrderStrategy`
-- `SpeedBasedTurnOrderStrategy`
+| Pattern | Usage |
+|---------|-------|
+| **Strategy** | `TurnOrderStrategy` interface with `SpeedBasedTurnOrderStrategy` implementation |
+| **Factory** | `LevelDefinition.forDifficulty()` uses `Supplier<Combatant>` factories for enemy creation |
+| **Template Method** | `AbstractRoundBasedEffect` and `AbstractTurnBasedEffect` define distinct duration tick behaviour |
 
-### Domain
+### Additional Features
 
-- Combatants:
-  - `Combatant`
-  - `Player`
-  - `Warrior`
-  - `Wizard`
-  - `Enemy`
-  - `Goblin`
-  - `Wolf`
-- Actions:
-  - `Action`
-  - `BasicAttackAction`
-  - `DefendAction`
-  - `UseItemAction`
-  - `SpecialSkillAction`
-- Items:
-  - `Item`
-  - `AbstractSingleUseItem`
-  - `Potion`
-  - `PowerStone`
-  - `SmokeBomb`
-- Status Effects:
-  - `StatusEffect`
-  - `AbstractRoundBasedEffect`
-  - `AbstractTurnBasedEffect`
-  - `StunEffect`
-  - `DefendEffect`
-  - `SmokeBombEffect`
-  - `ArcaneBlastBonusEffect`
-- Level:
-  - `Difficulty`
-  - `LevelDefinition`
+- **Buff/Debuff Categorisation** — Status effects separated into buff and debuff lists for targeted management
+- **Action Cancellation** — Players can back out of item/target selection menus without committing
+- **Game Options Gateway** — Mid-combat restart or exit via `SystemOptionAction` and `BattleSignalException`
+- **Dynamic Menu Filtering** — "Use Item" action hidden when inventory is empty
+- **Centralised Input Validation** — All input handled through `readIntInRange()` with error recovery
 
 ## How to Run
 
-From:
+### Prerequisites
 
-```powershell
-C:\Users\aweso\OneDrive\Documents\Playground\combat-arena
-```
+- Java 17 or higher
 
-Compile:
+### Compile and Run
 
-```powershell
-javac -d out (Get-ChildItem -Recurse -Filter *.java | ForEach-Object { $_.FullName })
-```
+```bash
+# From the project root directory
+cd combat-arena
 
-Run:
+# Compile
+javac -d out -sourcepath src src/com/sc2002/arena/App.java
 
-```powershell
+# Run
 java -cp out com.sc2002.arena.App
 ```
 
-## Gameplay Rules Implemented
+### Windows PowerShell
 
-- Turn order is determined by speed, highest first
-- Each combatant takes one action per turn
-- Enemies always use `BasicAttack`
-- Damage formula:
-
-```text
-max(0, attacker attack - target defense)
+```powershell
+cd combat-arena
+javac -d out (Get-ChildItem -Recurse -Filter *.java | ForEach-Object { $_.FullName })
+java -cp out com.sc2002.arena.App
 ```
-
-- HP is clamped to a minimum of `0`
-- `Defend` gives `+10 DEF` for the current round and next round
-- `Shield Bash` deals attack damage and stuns the target for the current and next turn
-- `Arcane Blast` attacks all current enemies and grants the Wizard `+10 ATK` per enemy defeated, lasting until the end of the level
-- `Potion` heals `100 HP`, capped at max HP
-- `PowerStone` triggers the player special skill without changing cooldown
-- `SmokeBomb` causes enemy attacks to deal `0` damage for the current round and next round
-- Backup enemies spawn simultaneously once the initial wave is fully defeated
-
-## SOLID Considerations
-
-- `SRP`
-  - `GameCLI` handles user interaction
-  - `BattleEngine` manages battle flow
-  - `LevelDefinition` handles difficulty-specific enemy setup
-- `OCP`
-  - New `Action`, `Item`, or `StatusEffect` types can be added without changing the main battle engine flow
-- `LSP`
-  - `Player` and `Enemy` are both used through the shared `Combatant` abstraction
-- `ISP`
-  - `Action`, `Item`, `StatusEffect`, and `TurnOrderStrategy` are small focused interfaces
-- `DIP`
-  - `BattleEngine` depends on `TurnOrderStrategy` abstraction rather than a hardcoded turn-order implementation
-
-## Notes for UML
-
-For the class diagram, the main recommended groups are:
-
-- Boundary:
-  - `GameCLI`
-- Control:
-  - `BattleEngine`
-  - `TurnOrderStrategy`
-  - `SpeedBasedTurnOrderStrategy`
-  - `LevelDefinition`
-  - `Difficulty`
-- Domain:
-  - `Combatant`, `Player`, `Enemy`
-  - `Warrior`, `Wizard`, `Goblin`, `Wolf`
-  - `Action` and action implementations
-  - `Item` and item implementations
-  - `StatusEffect` and effect implementations
 
 ## Entry Point
 
-The application starts from:
-
-```text
+```
 com.sc2002.arena.App
 ```
+
+## UML Diagrams
+
+UML Class Diagrams and Sequence Diagrams are available in the [`UML Diagrams/`](UML%20Diagrams/) directory:
+
+- **Main Diagram** — High-level overview of all layers
+- **Boundary Layer** — `GameCLI` and its dependencies
+- **Control Layer** — `BattleEngine`, `TurnOrderStrategy`, `LevelDefinition`
+- **Domain Layer** — All game entities, actions, effects, and items
+- **Sequence Diagram 1** — Enemy turn: Goblin executes Basic Attack on Warrior
+- **Sequence Diagram 2** — Player turn: Warrior defends against Goblin's next attack
