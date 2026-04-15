@@ -1,0 +1,9 @@
+com.sc2002.arena
+com.sc2002.arena.boundary
+com.sc2002.arena.control
+com.sc2002.arena.domain.action
+com.sc2002.arena.domain.combatant
+com.sc2002.arena.domain.effect
+com.sc2002.arena.domain.item
+com.sc2002.arena.domain.level
+com.sc2002.arena.domain.target
